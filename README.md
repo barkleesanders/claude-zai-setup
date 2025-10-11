@@ -336,6 +336,25 @@ claude mcp remove context7
 claude mcp add --transport http context7 https://mcp.context7.com/mcp --header "CONTEXT7_API_KEY: your_key"
 ```
 
+### Conductor.build Authentication Issues
+If Conductor.build shows "Your account does not have access to Claude Code":
+
+```bash
+# Make sure environment variables are loaded
+source ~/.zshrc  # or ~/.bashrc
+
+# Verify z.ai configuration
+echo $ANTHROPIC_BASE_URL  # Should show: https://api.z.ai/api/anthropic
+echo ${#ANTHROPIC_AUTH_TOKEN}  # Should show: 49
+
+# Launch Conductor from terminal with environment loaded
+open /Applications/Conductor.app
+
+# Or restart your terminal and launch Conductor again
+```
+
+**Important:** Conductor.build needs to inherit the environment variables from your shell. Always start a new terminal or source your shell profile before launching Conductor.
+
 ### Shell Issues
 If environment variables aren't loaded:
 ```bash

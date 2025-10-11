@@ -331,11 +331,18 @@ EOF
     echo "✅ z.ai configured in $SHELL_PROFILE"
     echo
     echo "🚀 Conductor.build Usage Instructions:"
-    echo "1. Launch Conductor.build from your Applications folder"
-    echo "2. Open your project repository in Conductor"
-    echo "3. Conductor will automatically use your z.ai configuration"
-    echo "4. Create and manage multiple Claude Code instances in parallel"
-    echo "5. Each instance gets an isolated git worktree"
+    echo "1. IMPORTANT: Start a NEW terminal or run: source $SHELL_PROFILE"
+    echo "2. Launch Conductor.build from your Applications folder"
+    echo "   OR use: open /Applications/Conductor.app"
+    echo "3. Open your project repository in Conductor"
+    echo "4. Conductor will automatically use your z.ai configuration"
+    echo "5. Create and manage multiple Claude Code instances in parallel"
+    echo "6. Each instance gets an isolated git worktree"
+    echo
+    echo "⚠️  If you see authentication errors:"
+    echo "   - Make sure environment variables are loaded in your shell"
+    echo "   - Try launching Conductor from terminal: open /Applications/Conductor.app"
+    echo "   - Restart Conductor after setting environment variables"
 }
 
 # Main setup logic
@@ -434,10 +441,16 @@ case $CLI_TYPE in
         echo "3. Or single prompts with: gemini \"your message\""
         ;;
     conductor)
-        echo "2. Launch Conductor.build from Applications folder"
-        echo "3. Open your project repository in Conductor"
-        echo "4. Create and manage multiple Claude Code instances"
-        echo "5. Use Claude CLI directly: claude prompt \"your message\""
+        echo "2. IMPORTANT: Start a NEW terminal or run: source $SHELL_PROFILE"
+        echo "3. Launch Conductor.build: open /Applications/Conductor.app"
+        echo "4. Open your project repository in Conductor"
+        echo "5. Create and manage multiple Claude Code instances"
+        echo "6. Use Claude CLI directly: claude prompt \"your message\""
+        echo
+        echo "⚠️  If Conductor shows authentication errors:"
+        echo "   - Make sure environment variables are loaded"
+        echo "   - Launch Conductor from terminal with environment loaded"
+        echo "   - Restart Conductor after sourcing shell profile"
         ;;
 esac
 
