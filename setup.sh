@@ -16,17 +16,19 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            echo "Usage: $0 [--cli claude|codex|gemini]"
+            echo "Usage: $0 [--cli claude|codex|gemini|conductor]"
             echo ""
             echo "AI CLI Setup Options:"
-            echo "  claude  - Claude Code + z.ai API (~\$3/month, premium)"
-            echo "  codex  - OpenAI Codex CLI (free with OpenAI API key)"
-            echo "  gemini - Google Gemini CLI (free with Google AI API key)"
+            echo "  claude    - Claude Code + z.ai API (~\$3/month, premium)"
+            echo "  codex     - OpenAI Codex CLI (free with OpenAI API key)"
+            echo "  gemini    - Google Gemini CLI (free with Google AI API key)"
+            echo "  conductor - Conductor.build desktop app + Claude Code (~\$3/month)"
             echo ""
             echo "Examples:"
-            echo "  $0 --cli claude   # Premium Claude setup"
-            echo "  $0 --cli codex    # Free OpenAI setup"
-            echo "  $0 --cli gemini   # Free Google setup"
+            echo "  $0 --cli claude     # Premium Claude setup"
+            echo "  $0 --cli codex      # Free OpenAI setup"
+            echo "  $0 --cli gemini     # Free Google setup"
+            echo "  $0 --cli conductor  # Desktop app setup"
             exit 0
             ;;
         *)
@@ -263,6 +265,79 @@ EOF
     echo "✅ Gemini API configured in $SHELL_PROFILE"
 }
 
+setup_conductor() {
+    echo "🖥️  Conductor.build + Claude Code Setup"
+    echo "Conductor.build is a desktop app for managing multiple Claude Code instances"
+    echo "1. Make sure you have Conductor.build installed from https://conductor.build"
+    echo "2. Go to: https://z.ai"
+    echo "3. Sign up and purchase the monthly coding plan (~\$3)"
+    echo "4. Copy your API key"
+    echo
+
+    # Check if Conductor app is installed
+    if [[ -d "/Applications/Conductor.app" ]] || [[ -d "$HOME/Applications/Conductor.app" ]]; then
+        echo "✅ Conductor.build app found"
+    else
+        echo "⚠️  Conductor.build app not found in /Applications or ~/Applications"
+        echo "   Please download and install it from: https://conductor.build"
+        echo "   Then run this setup script again"
+        echo
+        read -p "Continue anyway? (y/N): " continue_setup
+        if [[ ! "$continue_setup" =~ ^[Yy]$ ]]; then
+            exit 1
+        fi
+    fi
+
+    read -p "Enter your z.ai API key: " ZAI_API_KEY
+
+    if ! validate_zai_key "$ZAI_API_KEY"; then
+        echo "Please check your API key and try again."
+        exit 1
+    fi
+
+    # Check if Claude Code is installed (required for Conductor)
+    if ! command -v claude &> /dev/null; then
+        echo "📦 Installing Claude Code (required for Conductor.build)..."
+        npm install -g @anthropic-ai/claude-code
+    else
+        echo "✅ Claude Code already installed (required for Conductor.build)"
+    fi
+
+    # Configure z.ai in shell profile
+    echo "⚙️  Configuring z.ai API for Conductor.build..."
+    SHELL_PROFILE="$HOME/.zshrc"
+    if [[ "$SHELL" == *"bash"* ]]; then
+        SHELL_PROFILE="$HOME/.bashrc"
+    fi
+
+    # Remove existing z.ai config if present
+    sed -i.tmp '/# z.ai Anthropic configuration/,/^$/d' "$SHELL_PROFILE" 2>/dev/null || true
+
+    # Add new configuration
+    cat >> "$SHELL_PROFILE" << EOF
+
+# z.ai Anthropic configuration (for Conductor.build)
+export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
+export ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY"
+EOF
+
+    # Remove temp file
+    rm -f "${SHELL_PROFILE}.tmp"
+
+    # Apply to current session
+    export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
+    export ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY"
+
+    echo "✅ z.ai configured in $SHELL_PROFILE"
+    echo
+    echo "🚀 Conductor.build Usage Instructions:"
+    echo "1. Launch Conductor.build from your Applications folder"
+    echo "2. Open your project repository in Conductor"
+    echo "3. Conductor will automatically use your z.ai configuration"
+    echo "4. Create and manage multiple Claude Code instances in parallel"
+    echo "5. Each instance gets an isolated git worktree"
+}
+
 # Main setup logic
 case $CLI_TYPE in
     claude)
@@ -277,9 +352,13 @@ case $CLI_TYPE in
         setup_gemini
         setup_context7
         ;;
+    conductor)
+        setup_conductor
+        setup_context7
+        ;;
     *)
         echo "❌ Unsupported CLI type: $CLI_TYPE"
-        echo "Supported options: claude, codex, gemini"
+        echo "Supported options: claude, codex, gemini, conductor"
         exit 1
         ;;
 esac
@@ -316,6 +395,22 @@ case $CLI_TYPE in
             exit 1
         fi
         ;;
+    conductor)
+        if claude --version &> /dev/null; then
+            echo "✅ Claude Code CLI working (required for Conductor.build)"
+        else
+            echo "❌ Claude Code CLI test failed (required for Conductor.build)"
+            exit 1
+        fi
+        if [[ -d "/Applications/Conductor.app" ]] || [[ -d "$HOME/Applications/Conductor.app" ]]; then
+            echo "✅ Conductor.build app installed"
+        else
+            echo "⚠️  Conductor.build app not found - please install from https://conductor.build"
+        fi
+        if claude mcp list | grep -q "context7.*✓ Connected" 2>/dev/null; then
+            echo "✅ Context7 MCP server connected (works with Conductor.build)"
+        fi
+        ;;
 esac
 
 echo
@@ -337,6 +432,12 @@ case $CLI_TYPE in
     gemini)
         echo "2. Use Gemini with: gemini"
         echo "3. Or single prompts with: gemini \"your message\""
+        ;;
+    conductor)
+        echo "2. Launch Conductor.build from Applications folder"
+        echo "3. Open your project repository in Conductor"
+        echo "4. Create and manage multiple Claude Code instances"
+        echo "5. Use Claude CLI directly: claude prompt \"your message\""
         ;;
 esac
 
@@ -361,6 +462,7 @@ fi
 echo
 echo "🔗 Useful links:"
 echo "- This repository: https://github.com/barkleesanders/claude-zai-setup"
+echo "- Conductor.build: https://conductor.build"
 echo "- OpenAI Platform: https://platform.openai.com"
 echo "- Google AI Studio: https://makersuite.google.com"
 echo "- z.ai (premium): https://z.ai"

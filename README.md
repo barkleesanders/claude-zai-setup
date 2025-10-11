@@ -19,6 +19,11 @@ curl -fsSL https://raw.githubusercontent.com/barkleesanders/claude-zai-setup/mai
 curl -fsSL https://raw.githubusercontent.com/barkleesanders/claude-zai-setup/main/setup.sh | bash -s -- --cli claude
 ```
 
+### Option 4: Desktop App with Conductor.build + Claude Code (~$3/month)
+```bash
+curl -fsSL https://raw.githubusercontent.com/barkleesanders/claude-zai-setup/main/setup.sh | bash -s -- --cli conductor
+```
+
 ## What This Sets Up
 
 Choose your preferred AI CLI:
@@ -27,8 +32,9 @@ Choose your preferred AI CLI:
 - **OpenAI Codex CLI** - Free with OpenAI API key, excellent for coding tasks
 - **Google Gemini CLI** - Free with Google AI API key, great for general assistance
 
-### Premium Option
+### Premium Options
 - **Claude Code CLI** - Anthropic's official command-line interface with z.ai API (~\$3/month)
+- **Conductor.build** - Desktop app for managing multiple Claude Code instances with z.ai API (~\$3/month)
 
 ### Common Components
 - **Context7 MCP server** - Search documentation and libraries automatically (free tier available)
@@ -113,6 +119,41 @@ You can set up each AI CLI manually or use free AI assistants to help with the p
    claude prompt "Explain microservices architecture"
    ```
 
+### Option 4: Premium Conductor.build + Claude Code Setup (~$3/month)
+
+1. **Install Conductor.build Desktop App:**
+   - Visit **https://conductor.build**
+   - Download and install the Mac desktop app
+   - Launch the app from your Applications folder
+
+2. **Get z.ai API Key:**
+   - Visit **https://z.ai**
+   - Sign up and purchase **monthly coding plan** (~\$3)
+   - Copy your API key
+
+3. **Install Claude Code CLI (required):**
+   ```bash
+   npm install -g @anthropic-ai/claude-code
+   ```
+
+4. **Configure Environment:**
+   ```bash
+   echo 'export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic' >> ~/.zshrc
+   echo 'export ANTHROPIC_AUTH_TOKEN="your_zai_key"' >> ~/.zshrc
+   source ~/.zshrc
+   ```
+
+5. **Test Setup:**
+   ```bash
+   claude prompt "Hello, test connection"
+   ```
+
+6. **Use Conductor.build:**
+   - Launch Conductor.build from Applications
+   - Open your project repository
+   - Create multiple Claude Code instances in parallel
+   - Each instance gets an isolated git worktree
+
 ### Optional: Context7 Documentation Search (All CLIs)
 
 1. **Get Context7 API Key:**
@@ -175,9 +216,10 @@ cd claude-zai-setup
 
 # Make script executable and run with your preferred CLI
 chmod +x setup.sh
-./setup.sh --cli codex    # Free OpenAI setup
-./setup.sh --cli gemini   # Free Google setup
-./setup.sh --cli claude   # Premium Claude setup
+./setup.sh --cli codex     # Free OpenAI setup
+./setup.sh --cli gemini    # Free Google setup
+./setup.sh --cli claude    # Premium Claude setup
+./setup.sh --cli conductor # Desktop app setup
 ```
 
 The script will:
@@ -221,6 +263,17 @@ gemini "Explain microservices architecture"
 gemini "Show me how to optimize Python performance"
 ```
 
+### Conductor.build (Desktop App)
+```bash
+# Launch Conductor.build from Applications folder
+# Open your project repository
+# Create multiple Claude Code instances for parallel work
+# Each instance gets an isolated git worktree
+
+# Use Claude CLI directly when needed:
+claude prompt "Help me debug this issue"
+```
+
 ## Environment Variables
 
 The setup script adds these to your shell profile (`~/.zshrc` or `~/.bashrc`):
@@ -242,6 +295,13 @@ export OPENAI_API_KEY="your_openai_api_key"
 ```bash
 # Gemini API configuration
 export GEMINI_API_KEY="your_gemini_api_key"
+```
+
+### For Conductor.build + Claude Code
+```bash
+# z.ai Anthropic configuration (for Conductor.build)
+export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
+export ANTHROPIC_AUTH_TOKEN="your_zai_api_key"
 ```
 
 ## Verify Installation
@@ -286,6 +346,9 @@ source ~/.zshrc  # or ~/.bashrc
 ## Cost Information
 
 - **z.ai monthly coding plan**: ~\$3/month (discounted from regular price)
+- **Conductor.build**: Free desktop app (requires z.ai subscription)
+- **OpenAI API**: Pay-as-you-go (free tier available, then usage-based)
+- **Google Gemini API**: Pay-as-you-go (generous free tier, then usage-based)
 - **Context7**: Free tier available, paid plans for heavy usage
 - **Claude Code**: Free CLI tool
 
@@ -298,10 +361,13 @@ source ~/.zshrc  # or ~/.bashrc
 
 ## Links
 
+- [Conductor.build](https://conductor.build) - Desktop app for managing multiple Claude Code instances
 - [z.ai](https://z.ai) - Affordable AI API provider
 - [Context7](https://context7.com) - Documentation search service
 - [Claude Code Documentation](https://docs.claude.com/en/docs/claude-code)
 - [GitHub App Setup](https://github.com/apps/claude)
+- [OpenAI Platform](https://platform.openai.com) - OpenAI API and Codex CLI
+- [Google AI Studio](https://makersuite.google.com) - Gemini API access
 
 ## License
 
