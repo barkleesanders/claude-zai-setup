@@ -81,6 +81,76 @@ validate_context7_key() {
     return 0
 }
 
+# Remove a configuration block this script wrote to a shell profile.
+#   $1    shell profile path
+#   $2    regex (awk ERE) for the block's comment line
+#   $3... variable names whose export lines this script writes under it
+# Removes only the comment line, the export lines for those variables that
+# directly follow it, and the one blank line this script puts before it.
+# Every other line, including lines the user added after the block, is kept.
+# This also cleans up blocks written by earlier versions of this script.
+remove_profile_block() {
+    local profile="$1"
+    local header_re="$2"
+    shift 2
+
+    [[ -f "$profile" ]] || return 0
+
+    local tmp
+    tmp="$(mktemp "${TMPDIR:-/tmp}/setup-profile.XXXXXX")" || {
+        echo "❌ Could not create a temp file to update $profile"
+        exit 1
+    }
+
+    if ! HEADER_RE="$header_re" OUR_VARS="$*" awk '
+        BEGIN {
+            n = split(ENVIRON["OUR_VARS"], v, " ")
+            for (i = 1; i <= n; i++) ours[v[i]] = 1
+            in_block = 0
+            blanks = 0
+        }
+        function flush_blanks() {
+            while (blanks > 0) { print ""; blanks-- }
+        }
+        function is_our_export(line,    name) {
+            if (sub(/^[ \t]*export[ \t]+/, "", line) == 0) return 0
+            if (!match(line, /^[A-Za-z_][A-Za-z0-9_]*=/)) return 0
+            name = substr(line, 1, RLENGTH - 1)
+            return (name in ours)
+        }
+        {
+            if (in_block) {
+                if (is_our_export($0)) next
+                in_block = 0
+            }
+            if ($0 == "") { blanks++; next }
+            if ($0 ~ ENVIRON["HEADER_RE"]) {
+                if (blanks > 0) blanks--
+                flush_blanks()
+                in_block = 1
+                next
+            }
+            flush_blanks()
+            print
+        }
+        END { flush_blanks() }
+    ' "$profile" > "$tmp"; then
+        rm -f "$tmp"
+        echo "❌ Could not update $profile; it was left unchanged"
+        exit 1
+    fi
+
+    # Write back in place so permissions and symlinks are kept
+    if ! cmp -s "$tmp" "$profile"; then
+        cat "$tmp" > "$profile"
+    fi
+    rm -f "$tmp"
+}
+
+ZAI_HEADER_RE='^# z\.ai Anthropic configuration( \(for Conductor\.build\))?[ \t]*$'
+OPENAI_HEADER_RE='^# OpenAI API configuration[ \t]*$'
+GEMINI_HEADER_RE='^# Gemini API configuration[ \t]*$'
+
 # Setup Context7 (common for all CLIs)
 setup_context7() {
     echo
@@ -150,8 +220,8 @@ setup_claude() {
         SHELL_PROFILE="$HOME/.bashrc"
     fi
 
-    # Remove existing z.ai config if present
-    sed -i.tmp '/# z.ai Anthropic configuration/,/^$/d' "$SHELL_PROFILE" 2>/dev/null || true
+    # Remove existing z.ai config if present (only the lines this script wrote)
+    remove_profile_block "$SHELL_PROFILE" "$ZAI_HEADER_RE" ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN
 
     # Add new configuration
     cat >> "$SHELL_PROFILE" << EOF
@@ -160,9 +230,6 @@ setup_claude() {
 export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
 export ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY"
 EOF
-
-    # Remove temp file
-    rm -f "${SHELL_PROFILE}.tmp"
 
     # Apply to current session
     export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
@@ -199,8 +266,8 @@ setup_codex() {
         SHELL_PROFILE="$HOME/.bashrc"
     fi
 
-    # Remove existing OpenAI config if present
-    sed -i.tmp '/# OpenAI API configuration/,/^$/d' "$SHELL_PROFILE" 2>/dev/null || true
+    # Remove existing OpenAI config if present (only the lines this script wrote)
+    remove_profile_block "$SHELL_PROFILE" "$OPENAI_HEADER_RE" OPENAI_API_KEY
 
     # Add new configuration
     cat >> "$SHELL_PROFILE" << EOF
@@ -208,9 +275,6 @@ setup_codex() {
 # OpenAI API configuration
 export OPENAI_API_KEY="$OPENAI_API_KEY"
 EOF
-
-    # Remove temp file
-    rm -f "${SHELL_PROFILE}.tmp"
 
     # Apply to current session
     export OPENAI_API_KEY="$OPENAI_API_KEY"
@@ -246,8 +310,8 @@ setup_gemini() {
         SHELL_PROFILE="$HOME/.bashrc"
     fi
 
-    # Remove existing Gemini config if present
-    sed -i.tmp '/# Gemini API configuration/,/^$/d' "$SHELL_PROFILE" 2>/dev/null || true
+    # Remove existing Gemini config if present (only the lines this script wrote)
+    remove_profile_block "$SHELL_PROFILE" "$GEMINI_HEADER_RE" GEMINI_API_KEY
 
     # Add new configuration
     cat >> "$SHELL_PROFILE" << EOF
@@ -255,9 +319,6 @@ setup_gemini() {
 # Gemini API configuration
 export GEMINI_API_KEY="$GEMINI_API_KEY"
 EOF
-
-    # Remove temp file
-    rm -f "${SHELL_PROFILE}.tmp"
 
     # Apply to current session
     export GEMINI_API_KEY="$GEMINI_API_KEY"
@@ -310,8 +371,8 @@ setup_conductor() {
         SHELL_PROFILE="$HOME/.bashrc"
     fi
 
-    # Remove existing z.ai config if present
-    sed -i.tmp '/# z.ai Anthropic configuration/,/^$/d' "$SHELL_PROFILE" 2>/dev/null || true
+    # Remove existing z.ai config if present (only the lines this script wrote)
+    remove_profile_block "$SHELL_PROFILE" "$ZAI_HEADER_RE" ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN
 
     # Add new configuration
     cat >> "$SHELL_PROFILE" << EOF
@@ -320,9 +381,6 @@ setup_conductor() {
 export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
 export ANTHROPIC_AUTH_TOKEN="$ZAI_API_KEY"
 EOF
-
-    # Remove temp file
-    rm -f "${SHELL_PROFILE}.tmp"
 
     # Apply to current session
     export ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic
